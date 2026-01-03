@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthCheck - Self Health Assessment</title>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            green: '#4ADE80',      /* Leaf Green */
+                            darkGreen: '#15803D',  /* Dark Leaf Green */
+                            pink: '#FCE7F3',       /* Pastel Pink */
+                            pinkDark: '#DB2777',   /* Accent Pink */
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // --- ICONS COMPONENTS ---
+        const IconHeartPulse = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>
+        );
+        const IconActivity = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        );
+        const IconStethoscope = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4.8 2.3A.3.3 0 0 1 5 2h14a.3.3 0 0 1 .2.3v3.3a.3.3 0 0 1-.2.3L12 14 5 5.9a.3.3 0 0 1-.2-.3V2.3Z"/><path d="M12 14v7"/><path d="M11 21h2"/><path d="M20 2v3.3a.3.3 0 0 1-.2.3l-2.7 2.7"/></svg>
+        );
+        const IconCalculator = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+        );
+        const IconCheckCircle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+        );
+        const IconAlertTriangle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        );
+        const IconDroplet = ({ className }) => (
+             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.74L12 6 8 9.26C6 11.1 5 13 5 15a7 7 0 0 0 7 7Z"/></svg>
+        );
+        const IconMoon = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        );
+        const IconApple = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>
+        );
+        const IconArrowRight = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        );
+        const IconMenu = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        );
+
+        // --- COMPONENTS ---
+
+        const Navbar = ({ activeTab, setActiveTab }) => {
+            const [isOpen, setIsOpen] = useState(false);
+            const navItems = [
+                { id: 'home', label: 'Home' },
+                { id: 'bmi', label: 'BMI Checker' },
+                { id: 'gejala', label: 'Symptom Checker' },
+                { id: 'tips', label: 'Health Tips' },
+            ];
+
+            return (
+                <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-brand-green/20 shadow-sm">
+                    <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex justify-between h-16 items-center">
+                            <div className="flex items-center cursor-pointer" onClick={() => setActiveTab('home')}>
+                                <div className="p-2 bg-brand-pink rounded-lg mr-2">
+                                    <IconHeartPulse className="h-6 w-6 text-brand-darkGreen" />
+                                </div>
+                                <span className="text-xl font-bold text-brand-darkGreen tracking-tight">HealthCheck</span>
+                            </div>
+
+                            <div className="hidden md:flex space-x-8">
+                                {navItems.map(item => (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => setActiveTab(item.id)}
+                                        className={`${activeTab === item.id ? 'text-brand-darkGreen font-bold border-b-2 border-brand-darkGreen' : 'text-gray-500 hover:text-brand-green'} px-1 py-2 text-sm font-medium transition-colors`}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <button 
+                                className="hidden md:block bg-brand-darkGreen hover:bg-green-700 text-white px-5 py-2 rounded-full text-sm font-medium transition-all shadow-md hover:shadow-lg"
+                                onClick={() => setActiveTab('bmi')}
+                            >
+                                Get Started
+                            </button>
+
+                            <div className="md:hidden flex items-center">
+                                <button onClick={() => setIsOpen(!isOpen)} className="text-gray-600 hover:text-brand-darkGreen">
+                                    <IconMenu className="h-6 w-6" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {isOpen && (
+                        <div className="md:hidden bg-white border-t border-gray-100">
+                            <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                                {navItems.map(item => (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => { setActiveTab(item.id); setIsOpen(false); }}
+                                        className={`${activeTab === item.id ? 'bg-brand-pink text-brand-darkGreen font-bold' : 'text-gray-600'} block w-full text-left px-3 py-2 rounded-md text-base font-medium`}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </nav>
+            );
+        };
+
+        const Hero = ({ setActiveTab }) => {
+            return (
+                <div className="relative overflow-hidden bg-gradient-to-br from-white via-brand-pink/30 to-brand-green/10 pt-16 pb-20 lg:pt-24 lg:pb-28 fade-in">
+                    <div className="relative container mx-auto px-4 sm:px-6 lg:px-8 flex flex-col-reverse lg:flex-row items-center">
+                        <div className="w-full lg:w-1/2 lg:pr-10 mt-10 lg:mt-0 text-center lg:text-left">
+                            <h1 className="text-4xl tracking-tight font-extrabold text-gray-900 sm:text-5xl md:text-6xl">
+                                <span className="block xl:inline">Monitor Your Health</span>{' '}
+                                <span className="block text-brand-darkGreen">Independently</span>
+                            </h1>
+                            <p className="mt-3 max-w-md mx-auto lg:mx-0 text-base text-gray-500 sm:text-lg md:mt-5 md:text-xl md:max-w-3xl">
+                                Keep track of your body condition anytime, anywhere. Use our screening tools for a healthier and happier life.
+                            </p>
+                            <div className="mt-10 flex justify-center lg:justify-start gap-4">
+                                <button 
+                                    onClick={() => setActiveTab('bmi')}
+                                    className="flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-full text-white bg-brand-darkGreen hover:bg-green-700 md:py-4 md:text-lg md:px-10 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1"
+                                >
+                                    Check BMI
+                                    <IconArrowRight className="ml-2 h-5 w-5" />
+                                </button>
+                                <button 
+                                    onClick={() => setActiveTab('gejala')}
+                                    className="flex items-center justify-center px-8 py-3 border border-brand-green/30 text-base font-medium rounded-full text-brand-darkGreen bg-white hover:bg-brand-pink md:py-4 md:text-lg md:px-10 shadow-sm hover:shadow-md transition-all"
+                                >
+                                    Check Symptoms
+                                </button>
+                            </div>
+                        </div>
+                        <div className="w-full lg:w-1/2 flex justify-center relative">
+                            {/* Decorative Background for Image */}
+                            <div className="absolute inset-0 bg-brand-green rounded-full opacity-10 blur-3xl scale-125"></div>
+                            
+                            {/* Hero Image Container */}
+                            <div className="relative z-10 w-full max-w-lg">
+                                <div className="bg-white p-2 rounded-3xl shadow-2xl transform hover:scale-[1.02] transition-transform duration-500 border border-brand-pink/50">
+                                    <img 
+                                        src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&q=80&w=800" 
+                                        alt="Health Monitoring" 
+                                        className="rounded-2xl w-full h-auto object-cover"
+                                        onError={(e) => {
+                                            e.target.src = "https://via.placeholder.com/800x600?text=Health+Check+Hero+Image";
+                                        }}
+                                    />
+                                    {/* Floating Overlay Card */}
+                                    <div className="absolute -bottom-6 -left-6 bg-white p-4 rounded-xl shadow-xl border border-gray-100 hidden sm:block">
+                                        <div className="flex items-center space-x-3">
+                                            <div className="bg-green-100 p-2 rounded-full text-green-600">
+                                                <IconCheckCircle className="h-5 w-5" />
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-gray-500 font-medium">Smart Screening</p>
+                                                <p className="text-sm font-bold text-gray-800">100% Reliable Tools</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const BMICalculator = () => {
+            const [weight, setWeight] = useState('');
+            const [height, setHeight] = useState('');
+            const [bmiResult, setBmiResult] = useState(null);
+            const [status, setStatus] = useState('');
+
+            const calculateBMI = (e) => {
+                e.preventDefault();
+                if (weight && height) {
+                    const heightInMeters = height / 100;
+                    const bmi = (weight / (heightInMeters * heightInMeters)).toFixed(1);
+                    setBmiResult(bmi);
+
+                    if (bmi < 18.5) setStatus({ text: 'Underweight', color: 'text-blue-500', bg: 'bg-blue-100', border: 'border-blue-200' });
+                    else if (bmi >= 18.5 && bmi < 24.9) setStatus({ text: 'Normal', color: 'text-green-600', bg: 'bg-green-100', border: 'border-green-200' });
+                    else if (bmi >= 25 && bmi < 29.9) setStatus({ text: 'Overweight', color: 'text-orange-500', bg: 'bg-orange-100', border: 'border-orange-200' });
+                    else setStatus({ text: 'Obese', color: 'text-red-600', bg: 'bg-red-100', border: 'border-red-200' });
+                }
+            };
+
+            return (
+                <div className="py-16 bg-white fade-in">
+                    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-10">
+                            <h2 className="text-3xl font-extrabold text-brand-darkGreen sm:text-4xl">BMI Calculator</h2>
+                            <p className="mt-4 text-gray-500">Calculate your Body Mass Index to find your ideal weight category.</p>
+                        </div>
+
+                        <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+                            <div className="p-8 sm:p-10">
+                                <form onSubmit={calculateBMI} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Weight (kg)</label>
+                                        <input 
+                                            type="number" 
+                                            required
+                                            value={weight}
+                                            onChange={(e) => setWeight(e.target.value)}
+                                            className="block w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-brand-green focus:border-brand-green transition-shadow" 
+                                            placeholder="Ex: 65"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Height (cm)</label>
+                                        <input 
+                                            type="number" 
+                                            required
+                                            value={height}
+                                            onChange={(e) => setHeight(e.target.value)}
+                                            className="block w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-brand-green focus:border-brand-green transition-shadow" 
+                                            placeholder="Ex: 170"
+                                        />
+                                    </div>
+                                    <div className="md:col-span-2">
+                                        <button 
+                                            type="submit" 
+                                            className="w-full flex justify-center py-4 px-4 border border-transparent rounded-lg shadow-sm text-lg font-medium text-white bg-brand-darkGreen hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-green transition-all"
+                                        >
+                                            <IconCalculator className="mr-2" /> Calculate BMI
+                                        </button>
+                                    </div>
+                                </form>
+
+                                {bmiResult && (
+                                    <div className={`mt-8 p-6 rounded-xl border ${status.border} ${status.bg} flex flex-col items-center text-center animate-pulse-once`}>
+                                        <p className="text-gray-600 font-medium">Your BMI is</p>
+                                        <h3 className={`text-5xl font-extrabold ${status.color} my-2`}>{bmiResult}</h3>
+                                        <span className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-bold uppercase tracking-wide bg-white shadow-sm ${status.color}`}>
+                                            {status.text}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SymptomChecker = () => {
+            const [answers, setAnswers] = useState({});
+            const [result, setResult] = useState(null);
+
+            const questions = [
+                { id: 'fever', text: 'Are you experiencing a high fever (> 38°C)?' },
+                { id: 'cough', text: 'Do you have a persistent dry cough?' },
+                { id: 'breath', text: 'Are you feeling short of breath or having difficulty breathing?' },
+                { id: 'fatigue', text: 'Are you feeling extreme fatigue?' },
+                { id: 'taste', text: 'Have you lost your sense of smell or taste?' },
+            ];
+
+            const handleOptionChange = (questionId, value) => {
+                setAnswers(prev => ({ ...prev, [questionId]: value }));
+            };
+
+            const analyzeSymptoms = () => {
+                const yesCount = Object.values(answers).filter(val => val === 'yes').length;
+                const hasBreathIssue = answers['breath'] === 'yes';
+
+                if (hasBreathIssue) {
+                    setResult({
+                        level: 'danger',
+                        title: 'Seek Immediate Medical Attention',
+                        desc: 'Shortness of breath is a serious symptom. Please visit the ER or contact emergency services immediately.',
+                        color: 'bg-red-50 text-red-700 border-red-200'
+                    });
+                } else if (yesCount >= 3) {
+                    setResult({
+                        level: 'warning',
+                        title: 'Consultation Recommended',
+                        desc: 'You have several symptoms that need further evaluation. Please schedule an appointment with a doctor.',
+                        color: 'bg-orange-50 text-orange-700 border-orange-200'
+                    });
+                } else if (yesCount > 0) {
+                    setResult({
+                        level: 'info',
+                        title: 'Monitor Your Symptoms',
+                        desc: 'Get plenty of rest, drink lots of water, and self-isolate if necessary. Monitor if symptoms worsen.',
+                        color: 'bg-blue-50 text-blue-700 border-blue-200'
+                    });
+                } else {
+                    setResult({
+                        level: 'success',
+                        title: 'Condition Appears Good',
+                        desc: 'Keep maintaining your health with a balanced diet and regular exercise.',
+                        color: 'bg-green-50 text-green-700 border-green-200'
+                    });
+                }
+            };
+
+            return (
+                <div className="py-16 bg-brand-pink/20 fade-in">
+                    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-10">
+                            <h2 className="text-3xl font-extrabold text-gray-900 sm:text-4xl">Symptom Checker</h2>
+                            <p className="mt-4 text-gray-500">Answer the following questions to get an initial recommendation.</p>
+                        </div>
+
+                        <div className="bg-white shadow-lg rounded-2xl p-6 sm:p-8">
+                            <div className="space-y-6">
+                                {questions.map((q) => (
+                                    <div key={q.id} className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-gray-100 pb-4 last:border-0">
+                                        <p className="text-gray-700 font-medium mb-3 sm:mb-0">{q.text}</p>
+                                        <div className="flex space-x-4">
+                                            <label className={`cursor-pointer px-4 py-2 rounded-lg border transition-all ${answers[q.id] === 'yes' ? 'bg-brand-pink border-brand-pinkDark text-brand-pinkDark' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                                <input 
+                                                    type="radio" 
+                                                    name={q.id} 
+                                                    value="yes" 
+                                                    className="sr-only"
+                                                    onChange={() => handleOptionChange(q.id, 'yes')}
+                                                />
+                                                Yes
+                                            </label>
+                                            <label className={`cursor-pointer px-4 py-2 rounded-lg border transition-all ${answers[q.id] === 'no' ? 'bg-gray-200 border-gray-300 text-gray-700' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                                <input 
+                                                    type="radio" 
+                                                    name={q.id} 
+                                                    value="no" 
+                                                    className="sr-only"
+                                                    onChange={() => handleOptionChange(q.id, 'no')}
+                                                />
+                                                No
+                                            </label>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <button 
+                                onClick={analyzeSymptoms}
+                                disabled={Object.keys(answers).length < questions.length}
+                                className="mt-8 w-full bg-brand-darkGreen text-white py-3 rounded-lg font-bold hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            >
+                                Analyze Answers
+                            </button>
+
+                            {result && (
+                                <div className={`mt-8 p-6 rounded-xl border ${result.color} flex items-start space-x-4 fade-in`}>
+                                    <div className="mt-1">
+                                        {result.level === 'danger' && <IconAlertTriangle className="h-6 w-6" />}
+                                        {result.level === 'warning' && <IconStethoscope className="h-6 w-6" />}
+                                        {result.level === 'info' && <IconActivity className="h-6 w-6" />}
+                                        {result.level === 'success' && <IconCheckCircle className="h-6 w-6" />}
+                                    </div>
+                                    <div>
+                                        <h4 className="text-lg font-bold">{result.title}</h4>
+                                        <p className="mt-1">{result.desc}</p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const HealthTips = () => {
+            const tips = [
+                {
+                    icon: <IconDroplet className="h-8 w-8 text-blue-500" />,
+                    title: "Stay Hydrated",
+                    desc: "Drink at least 8 glasses of water a day to keep your organs functioning optimally and your skin healthy."
+                },
+                {
+                    icon: <IconMoon className="h-8 w-8 text-indigo-500" />,
+                    title: "Quality Sleep",
+                    desc: "Aim for 7-8 hours of sleep per night. Sufficient rest helps cell regeneration and boosts your immune system."
+                },
+                {
+                    icon: <IconApple className="h-8 w-8 text-red-500" />,
+                    title: "Balanced Diet",
+                    desc: "Increase intake of vegetables and fruits. Reduce excess sugar and salt to avoid chronic diseases."
+                }
+            ];
+
+            return (
+                <div className="py-16 bg-white fade-in">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl font-extrabold text-brand-darkGreen">Daily Health Tips</h2>
+                            <p className="mt-4 text-gray-500 max-w-2xl mx-auto">Small habits that make a big impact on your long-term health.</p>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            {tips.map((tip, index) => (
+                                <div key={index} className="group p-6 bg-white rounded-2xl border border-gray-100 hover:border-brand-green shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+                                    <div className="w-14 h-14 bg-gray-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-brand-pink transition-colors">
+                                        {tip.icon}
+                                    </div>
+                                    <h3 className="text-xl font-bold text-gray-900 mb-2">{tip.title}</h3>
+                                    <p className="text-gray-500 leading-relaxed">{tip.desc}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Footer = () => (
+            <footer className="bg-gray-900 text-white py-12">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="md:flex md:justify-between items-center mb-8">
+                        <div className="flex items-center space-x-2 mb-4 md:mb-0">
+                            <IconHeartPulse className="h-6 w-6 text-brand-green" />
+                            <span className="text-xl font-bold">HealthCheck</span>
+                        </div>
+                        <p className="text-gray-400 text-sm">© 2024 HealthCheck. All rights reserved.</p>
+                    </div>
+                    <div className="border-t border-gray-800 pt-8">
+                        <div className="bg-gray-800 rounded-lg p-4 flex items-start space-x-3">
+                            <IconAlertTriangle className="h-6 w-6 text-yellow-500 flex-shrink-0" />
+                            <p className="text-sm text-gray-300">
+                                <span className="font-bold text-white">Medical Disclaimer:</span> This application is for educational and screening purposes only. Results are not professional medical diagnoses. Never ignore professional medical advice because of something you have read here.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('home');
+            const renderContent = () => {
+                switch(activeTab) {
+                    case 'home': return <><Hero setActiveTab={setActiveTab} /><HealthTips /></>;
+                    case 'bmi': return <BMICalculator />;
+                    case 'gejala': return <SymptomChecker />;
+                    case 'tips': return <HealthTips />;
+                    default: return <Hero setActiveTab={setActiveTab} />;
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
+                    <main className="flex-grow">{renderContent()}</main>
+                    <Footer />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
